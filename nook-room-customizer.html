@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nook — Build Your Reading Corner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FFF8F0;
+    --panel:#FFFFFF;
+    --ink:#3A2E2C;
+    --ink-dim:rgba(58,46,44,0.6);
+    --coral:#FF8B7B;
+    --yellow:#FFD66B;
+    --mint:#8FD9C4;
+    --line:rgba(58,46,44,0.1);
+    --glow:rgba(255,214,107,0);
+  }
+
+  [data-theme="dark"]{
+    --bg:#241B2E;
+    --panel:#2F2438;
+    --ink:#F5EFE8;
+    --ink-dim:rgba(245,239,232,0.6);
+    --line:rgba(245,239,232,0.12);
+    --glow:rgba(255,214,107,0.35);
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box;}
+
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Nunito', sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+    transition:background 0.4s ease, color 0.4s ease;
+  }
+  h1, .display{
+    font-family:'Fredoka', sans-serif;
+  }
+
+  a{color:inherit;text-decoration:none;}
+
+  .layout{
+    display:grid;
+    grid-template-columns:1.4fr 1fr;
+    min-height:100vh;
+  }
+
+  /* ===== Scene side ===== */
+  .scene-wrap{
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:50px 30px;
+    overflow:hidden;
+  }
+  .scene-bg{
+    position:absolute;
+    inset:0;
+    background:
+      radial-gradient(circle at 70% 20%, rgba(255,139,123,0.10), transparent 55%),
+      radial-gradient(circle at 20% 80%, rgba(143,217,196,0.10), transparent 55%);
+    transition:opacity 0.4s ease;
+  }
+  [data-theme="dark"] .scene-bg{
+    background:
+      radial-gradient(circle at 70% 20%, rgba(255,214,107,0.06), transparent 55%),
+      radial-gradient(circle at 20% 80%, rgba(143,217,196,0.05), transparent 55%);
+  }
+
+  .top-bar{
+    position:absolute;
+    top:30px;
+    left:30px;
+    right:30px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    z-index:5;
+  }
+  .logo{
+    font-family:'Fredoka', sans-serif;
+    font-size:1.3rem;
+    font-weight:600;
+  }
+  .logo span{color:var(--coral);}
+
+  .theme-toggle{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:30px;
+    padding:6px;
+    cursor:pointer;
+    box-shadow:0 4px 14px -6px rgba(58,46,44,0.15);
+  }
+  .toggle-track{
+    width:52px;
+    height:28px;
+    border-radius:20px;
+    background:var(--coral);
+    position:relative;
+    transition:background 0.3s ease;
+  }
+  [data-theme="dark"] .toggle-track{
+    background:#4A3B5C;
+  }
+  .toggle-thumb{
+    width:22px;
+    height:22px;
+    border-radius:50%;
+    background:#fff;
+    position:absolute;
+    top:3px;
+    left:3px;
+    transition:transform 0.3s ease;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:12px;
+  }
+  [data-theme="dark"] .toggle-thumb{
+    transform:translateX(24px);
+  }
+
+  .stage{
+    position:relative;
+    width:100%;
+    max-width:480px;
+    aspect-ratio:1/1;
+    z-index:2;
+  }
+  .stage svg{
+    width:100%;
+    height:100%;
+    filter:drop-shadow(0 30px 40px rgba(58,46,44,0.18));
+    transition:filter 0.4s ease;
+  }
+  [data-theme="dark"] .stage svg{
+    filter:drop-shadow(0 30px 50px rgba(0,0,0,0.4));
+  }
+
+  .lamp-glow{
+    opacity:0;
+    transition:opacity 0.6s ease;
+  }
+  [data-theme="dark"] .lamp-glow{
+    opacity:1;
+  }
+
+  .build-label{
+    margin-top:30px;
+    font-size:0.85rem;
+    color:var(--ink-dim);
+    text-align:center;
+    line-height:1.8;
+  }
+  .build-label strong{color:var(--ink);font-weight:700;}
+
+  /* ===== Panel side ===== */
+  .panel{
+    background:var(--panel);
+    border-left:1px solid var(--line);
+    padding:90px 40px 50px;
+    overflow-y:auto;
+    transition:background 0.4s ease;
+  }
+  .panel-title{
+    font-family:'Fredoka', sans-serif;
+    font-size:1.6rem;
+    font-weight:600;
+    margin-bottom:8px;
+  }
+  .panel-sub{
+    font-size:0.9rem;
+    color:var(--ink-dim);
+    margin-bottom:36px;
+  }
+
+  .control-group{
+    margin-bottom:30px;
+  }
+  .control-label{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:0.78rem;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.04em;
+    color:var(--ink-dim);
+    margin-bottom:14px;
+  }
+  .control-emoji{font-size:1rem;}
+
+  .swatch-row{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  .swatch{
+    width:38px;
+    height:38px;
+    border-radius:12px;
+    border:2px solid var(--line);
+    cursor:pointer;
+    transition:transform 0.15s ease, border-color 0.15s ease;
+  }
+  .swatch:hover{transform:translateY(-3px) rotate(-3deg);}
+  .swatch.active{
+    border-color:var(--ink);
+    transform:translateY(-3px);
+  }
+  .swatch:focus-visible{
+    outline:2px solid var(--coral);
+    outline-offset:3px;
+  }
+
+  .divider{
+    height:1px;
+    background:var(--line);
+    margin:30px 0;
+  }
+
+  .reset-btn{
+    width:100%;
+    padding:14px;
+    border-radius:14px;
+    background:var(--bg);
+    border:2px solid var(--line);
+    color:var(--ink);
+    font-family:'Nunito', sans-serif;
+    font-weight:700;
+    font-size:0.9rem;
+    cursor:pointer;
+    transition:transform 0.15s ease, border-color 0.15s ease;
+  }
+  .reset-btn:hover{
+    border-color:var(--coral);
+    transform:translateY(-2px);
+  }
+
+  /* ===== Responsive ===== */
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr;}
+    .panel{
+      border-left:none;
+      border-top:1px solid var(--line);
+      padding:40px 28px 60px;
+    }
+    .scene-wrap{padding-top:100px;}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important;}
+  }
+</style>
+</head>
+<body data-theme="light" id="bodyRoot">
+
+<div class="layout">
+
+  <div class="scene-wrap">
+    <div class="scene-bg"></div>
+    <div class="top-bar">
+      <div class="logo">Nook<span>.</span></div>
+      <div class="theme-toggle" id="themeToggle" role="button" tabindex="0" aria-label="Toggle dark mode">
+        <div class="toggle-track">
+          <div class="toggle-thumb" id="toggleThumb">☀️</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage">
+      <svg viewBox="0 0 420 420" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="lampGlowGrad" cx="50%" cy="40%" r="60%">
+            <stop offset="0%" stop-color="#FFD66B" stop-opacity="0.55"/>
+            <stop offset="100%" stop-color="#FFD66B" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+
+        <!-- wall -->
+        <rect id="part-wall" x="0" y="0" width="420" height="300" fill="#FBE3DC"/>
+        <!-- floor -->
+        <rect x="0" y="300" width="420" height="120" fill="#E8D6C3"/>
+        <line x1="0" y1="300" x2="420" y2="300" stroke="rgba(58,46,44,0.15)" stroke-width="2"/>
+
+        <!-- wall art -->
+        <rect x="50" y="60" width="70" height="90" rx="4" fill="#fff" stroke="rgba(58,46,44,0.15)" stroke-width="2"/>
+        <circle cx="85" cy="100" r="18" fill="#8FD9C4" opacity="0.7"/>
+        <path d="M65 130 Q85 110 105 130" stroke="#FF8B7B" stroke-width="3" fill="none" opacity="0.7"/>
+
+        <!-- plant -->
+        <g id="plant-group">
+          <path d="M330 230 L320 280 L350 280 L340 230 Z" id="part-pot" fill="#C97B8C"/>
+          <path d="M335 230 Q310 190 320 160" stroke="#6B9B7A" stroke-width="6" fill="none" stroke-linecap="round"/>
+          <path d="M335 230 Q345 185 335 150" stroke="#6B9B7A" stroke-width="6" fill="none" stroke-linecap="round"/>
+          <path d="M335 230 Q360 195 365 165" stroke="#6B9B7A" stroke-width="6" fill="none" stroke-linecap="round"/>
+          <circle cx="320" cy="160" r="12" fill="#8FBF98"/>
+          <circle cx="335" cy="150" r="14" fill="#9ACDA3"/>
+          <circle cx="365" cy="165" r="12" fill="#8FBF98"/>
+        </g>
+
+        <!-- rug -->
+        <ellipse id="part-rug" cx="200" cy="370" rx="140" ry="34" fill="#F4B6A8"/>
+        <ellipse cx="200" cy="370" rx="110" ry="24" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="3"/>
+
+        <!-- side table -->
+        <rect x="270" y="270" width="50" height="8" rx="2" fill="#A87C5A"/>
+        <rect x="278" y="278" width="6" height="35" fill="#A87C5A"/>
+        <rect x="306" y="278" width="6" height="35" fill="#A87C5A"/>
+
+        <!-- lamp -->
+        <g id="lamp-group">
+          <rect x="290" y="240" width="6" height="32" fill="#8A8A8A"/>
+          <path d="M270 215 L320 215 L312 240 L278 240 Z" fill="#FFE9B8" stroke="rgba(58,46,44,0.15)" stroke-width="1.5"/>
+        </g>
+        <circle class="lamp-glow" cx="295" cy="225" r="70" fill="url(#lampGlowGrad)"/>
+
+        <!-- armchair -->
+        <g>
+          <path d="M110 240 Q105 200 140 195 L230 195 Q265 200 260 240 L260 320 Q260 335 245 335 L125 335 Q110 335 110 320 Z"
+            id="part-chair" fill="#F4A89A" stroke="rgba(58,46,44,0.15)" stroke-width="2"/>
+          <!-- chair arms -->
+          <rect id="part-chair-arm-l" x="95" y="225" width="22" height="90" rx="10" fill="#D9876F" stroke="rgba(58,46,44,0.15)" stroke-width="1.5"/>
+          <rect id="part-chair-arm-r" x="253" y="225" width="22" height="90" rx="10" fill="#D9876F" stroke="rgba(58,46,44,0.15)" stroke-width="1.5"/>
+          <!-- seat cushion line -->
+          <path d="M125 270 L245 270" stroke="rgba(58,46,44,0.12)" stroke-width="2"/>
+          <!-- legs -->
+          <rect x="125" y="330" width="10" height="20" fill="#8A6B52"/>
+          <rect x="235" y="330" width="10" height="20" fill="#8A6B52"/>
+          <!-- throw pillow -->
+          <rect x="150" y="230" width="45" height="40" rx="10" fill="#8FD9C4" transform="rotate(-8 172 250)"/>
+        </g>
+      </svg>
+    </div>
+
+    <p class="build-label" id="buildLabel">
+      WALL <strong id="labelWall">Blush</strong> &nbsp;·&nbsp;
+      CHAIR <strong id="labelChair">Coral</strong><br>
+      RUG <strong id="labelRug">Peach</strong> &nbsp;·&nbsp;
+      PLANT POT <strong id="labelPot">Berry</strong>
+    </p>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Build your nook</div>
+    <div class="panel-sub">Pick your colors — everything updates live.</div>
+
+    <div class="control-group">
+      <div class="control-label"><span class="control-emoji">🎨</span> Wall Color</div>
+      <div class="swatch-row" data-target="part-wall" data-label="labelWall">
+        <div class="swatch active" style="background:#FBE3DC;" data-color="#FBE3DC" data-name="Blush"></div>
+        <div class="swatch" style="background:#D9E8E2;" data-color="#D9E8E2" data-name="Sage Mist"></div>
+        <div class="swatch" style="background:#FFF1C9;" data-color="#FFF1C9" data-name="Butter"></div>
+        <div class="swatch" style="background:#DCE3F0;" data-color="#DCE3F0" data-name="Sky"></div>
+        <div class="swatch" style="background:#E8D9EC;" data-color="#E8D9EC" data-name="Lilac"></div>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <div class="control-label"><span class="control-emoji">🛋️</span> Armchair Fabric</div>
+      <div class="swatch-row" data-target="part-chair" data-label="labelChair">
+        <div class="swatch active" style="background:#F4A89A;" data-color="#F4A89A" data-name="Coral"></div>
+        <div class="swatch" style="background:#9ACDA3;" data-color="#9ACDA3" data-name="Mint"></div>
+        <div class="swatch" style="background:#F6D88A;" data-color="#F6D88A" data-name="Honey"></div>
+        <div class="swatch" style="background:#B8A8D9;" data-color="#B8A8D9" data-name="Lavender"></div>
+        <div class="swatch" style="background:#E8E4DC;" data-color="#E8E4DC" data-name="Cream"></div>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <div class="control-label"><span class="control-emoji">🟤</span> Rug</div>
+      <div class="swatch-row" data-target="part-rug" data-label="labelRug">
+        <div class="swatch active" style="background:#F4B6A8;" data-color="#F4B6A8" data-name="Peach"></div>
+        <div class="swatch" style="background:#A9C9BD;" data-color="#A9C9BD" data-name="Eucalyptus"></div>
+        <div class="swatch" style="background:#F0D08C;" data-color="#F0D08C" data-name="Mustard"></div>
+        <div class="swatch" style="background:#C9B8D9;" data-color="#C9B8D9" data-name="Lilac"></div>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <div class="control-label"><span class="control-emoji">🪴</span> Plant Pot</div>
+      <div class="swatch-row" data-target="part-pot" data-label="labelPot">
+        <div class="swatch active" style="background:#C97B8C;" data-color="#C97B8C" data-name="Berry"></div>
+        <div class="swatch" style="background:#D9A66B;" data-color="#D9A66B" data-name="Terracotta"></div>
+        <div class="swatch" style="background:#8A8A8A;" data-color="#8A8A8A" data-name="Stone"></div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <button class="reset-btn" id="resetBtn">↺ Reset to Default</button>
+  </div>
+
+</div>
+
+<script>
+  function hexShade(hex, amt){
+    const num = parseInt(hex.slice(1), 16);
+    let r = (num >> 16) + amt;
+    let g = ((num >> 8) & 0x00FF) + amt;
+    let b = (num & 0x0000FF) + amt;
+    r = Math.max(Math.min(255, r), 0);
+    g = Math.max(Math.min(255, g), 0);
+    b = Math.max(Math.min(255, b), 0);
+    return "#" + (r.toString(16).padStart(2,'0')) + (g.toString(16).padStart(2,'0')) + (b.toString(16).padStart(2,'0'));
+  }
+
+  // Theme toggle
+  const themeToggle = document.getElementById('themeToggle');
+  const body = document.getElementById('bodyRoot');
+  const thumb = document.getElementById('toggleThumb');
+
+  function setTheme(theme){
+    body.setAttribute('data-theme', theme);
+    thumb.textContent = theme === 'dark' ? '🌙' : '☀️';
+  }
+
+  themeToggle.addEventListener('click', () => {
+    const current = body.getAttribute('data-theme');
+    setTheme(current === 'dark' ? 'light' : 'dark');
+  });
+  themeToggle.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter' || e.key === ' '){
+      e.preventDefault();
+      themeToggle.click();
+    }
+  });
+
+  // Swatch logic
+  document.querySelectorAll('.swatch-row').forEach(row => {
+    const target = row.dataset.target;
+    const labelId = row.dataset.label;
+
+    function selectSwatch(swatch){
+      row.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+      swatch.classList.add('active');
+      const color = swatch.dataset.color;
+      const name = swatch.dataset.name;
+      document.getElementById(target).setAttribute('fill', color);
+      document.getElementById(labelId).textContent = name;
+
+      if(target === 'part-chair'){
+        const armColor = hexShade(color, -20);
+        document.getElementById('part-chair-arm-l').setAttribute('fill', armColor);
+        document.getElementById('part-chair-arm-r').setAttribute('fill', armColor);
+      }
+    }
+
+    row.querySelectorAll('.swatch').forEach(swatch => {
+      swatch.setAttribute('tabindex', '0');
+      swatch.setAttribute('role', 'button');
+      swatch.addEventListener('click', () => selectSwatch(swatch));
+      swatch.addEventListener('keydown', (e) => {
+        if(e.key === 'Enter' || e.key === ' '){
+          e.preventDefault();
+          selectSwatch(swatch);
+        }
+      });
+    });
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    document.querySelectorAll('.swatch-row').forEach(row => {
+      const first = row.querySelector('.swatch');
+      first.click();
+    });
+  });
+</script>
+
+</body>
+</html>
